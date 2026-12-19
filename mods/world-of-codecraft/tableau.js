@@ -13,6 +13,7 @@ import { district, clip, heroOf } from "./kit.js";
 import { gradient } from "./kit.js";
 import { t } from "./i18n.js";
 import { DEMO_SPACES, DEMO_AGENTS } from "./demo.js";
+import { watchMachines, remotes, labelOf, tint } from "./machines.js";
 import { P, TITRE, frame, frameT, bar, pic, txt, title, button, gem, mark, banner, portrait, well } from "./ui.js";
 
 const ORDER = ["blocked", "done", "working", "idle"];
@@ -20,6 +21,34 @@ const COLOR = { blocked: P.blocked, done: P.done, working: P.working, idle: P.id
 const STATE = new Proxy({}, { get: (_o, k) => ({ mot: t("board")[k], color: COLOR[k] }) });
 
 export default class Tableau {
+  init(_pr, cx) { watchMachines(cx); }
+
+  // A machine's heading (its colour, name, state) above its districts.
+  machine(name, list) {
+    const m = name == null ? null : remotes().find((x) => x.name === name);
+    const state = name == null ? "connected" : m?.state ?? "unreachable";
+    const up = state === "connected";
+    const c = up ? tint(name) : P.dim;
+    const n = list.reduce((k, sp) => k + sp.tabs.reduce((j, x) => j + (x.panes || 0), 0), 0);
+    const word = up ? (n ? t("sessions", n) : t("mNone")) : t("mState")[state] ?? state;
+    const id = name ?? "-local";
+    return well(h_flex().id(`machine-${id}`).flex_none().mx(2).mt(10).h(28).pl(10).pr(4).gap(7).items_center(), { bg: P.night, lit: c })
+      .child(div().absolute().left(0).top(0).bottom(0).w(4).bg(c))
+      .tooltip(`${labelOf(name)}${name == null ? ` (${t("mHere")})` : ""}: ${up ? t("sessions", n) : m?.why ?? word}`)
+      .child(txt(labelOf(name), 17, c, 800).flex_1().min_w(0).truncate())
+      .child(txt(word, 14, up ? P.muted : P.dim, 700).flex_none())
+      .when(up, (e) => e.child(div().id(`machine-plus-${id}`).flex_none().size(20).flex().items_center().justify_center().rounded(2)
+        .cursor_pointer().hover((s) => s.bg("#ffffff18")).tooltip(t("mNew", labelOf(name)))
+        .on_click(() => run("space.new", { machine: name ?? "" }))
+        .child(pic("ic-plus", 11, 11))));
+  }
+
+  // Districts by machine: this computer, then every saved machine, also when empty or offline.
+  groups(list) {
+    const names = [null, ...new Set([...remotes().map((m) => m.name), ...list.map((sp) => sp.machine).filter(Boolean)])];
+    return names.map((name) => [name, list.filter((sp) => (sp.machine ?? null) === name)]);
+  }
+
   heading(text, extra) {
     return div().relative().flex_none().h(30)
       .children(bar("bandeau"))
@@ -103,7 +132,8 @@ export default class Tableau {
       .child(v_flex().absolute().left(T).right(T).top(T).bottom(T)
         .child(this.heading(t("districts"), t("sessions", sessions)))
         .child(v_flex().id("quartiers").flex_1().min_h(0).overflow_y_scrollbar().px(2).pb(10)
-          .children(list.map((sp) => this.district(sp, all)))
+          .children(demo ? list.map((sp) => this.district(sp, all))
+            : this.groups(list).flatMap(([name, own]) => [this.machine(name, own), ...own.map((sp) => this.district(sp, all))]))
           .child(h_flex().mx(2).mt(10).gap(6)
             .child(add("nouvelle-quete", t("newQuest"), t("newQuestTip"), () => run("tab.new", {})))
             .child(add("nouveau-quartier", t("newDistrict"), t("newDistrictTip"), () => run("space.new", {}))))))

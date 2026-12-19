@@ -85,6 +85,8 @@ const S = {
     districts: "Districts",
     newQuest: "Quest", newQuestTip: "Start a new quest (a new tab in this district)",
     newDistrict: "District", newDistrictTip: "Found a new district (a new space)",
+    mHere: "this computer", mNone: "no sessions", mNew: (m) => `New district on ${m}`,
+    mState: { connecting: "connecting…", unreachable: "offline", needs_login: "needs login" },
     // command panel
     map: "Map of Valbrume",
     selected: "Selected unit",
@@ -168,6 +170,8 @@ const S = {
     districts: "Quartiers",
     newQuest: "Quête", newQuestTip: "Afficher une nouvelle quête (nouvel onglet dans ce quartier)",
     newDistrict: "Quartier", newDistrictTip: "Fonder un nouveau quartier (nouvel espace)",
+    mHere: "cet ordinateur", mNone: "aucune session", mNew: (m) => `Nouveau quartier sur ${m}`,
+    mState: { connecting: "connexion…", unreachable: "hors ligne", needs_login: "connexion requise" },
     map: "Carte de Valbrume",
     selected: "Unité choisie",
     noUnit: "Aucune unité choisie",
