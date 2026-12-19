@@ -14,7 +14,7 @@
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, spaces, run, setAgentOrder, props, focused, layout, shared, setShared } from "herdr";
-import { UI, C, hash, clip, heroOf, heroTitle, guards, QUEST, sky, stop } from "./kit.js";
+import { UI, C, hash, clip, heroOf, heroTitle, guards, QUEST, sky, stop, zoom } from "./kit.js";
 import { WORLD, TILES, FRONTS } from "./monde-data.js";
 import { HEROES } from "./heros-data.js";
 import { SPOTS, FIRE, REST, ROAD, BUILDINGS, market, SMOKE, GLOWS, LISIERE } from "./lieux.js";
@@ -373,8 +373,8 @@ export default class Place {
     return div().id("minicarte").relative().w(mw).h(mh).flex_none().cursor_pointer()
       .tooltip(tr("mapTip"))
       .on_mouse_down("left", (e, cx) => {
-        const lx = e.local_position?.x;
-        if (typeof lx === "number") { this.camX = (lx / mw) * WORLD.w - vw / 2; this.manual = true; cx.notify(); }
+        const lx = e.local_position?.x / zoom();
+        if (Number.isFinite(lx)) { this.camX = (lx / mw) * WORLD.w - vw / 2; this.manual = true; cx.notify(); }
         cx.stop_propagation();
       })
       .child(image(`${MONDE}/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
@@ -534,13 +534,14 @@ export default class Place {
 
     return h_flex().id("place").size_full().bg(C.slate)
       .on_size_change((s, cx) => {
-        if (Math.abs(s.width - this.w) > 10 || s.height !== this.h) { this.w = s.width; this.h = s.height; cx.notify(); }
+        const w = s.width / zoom(), h = s.height / zoom();
+        if (Math.abs(w - this.w) > 10 || h !== this.h) { this.w = w; this.h = h; cx.notify(); }
       })
       .when(!imm, (el) => el.child(panel))
       .child(div().id("vue").flex_1().h_full().relative().overflow_hidden().bg("#3f6b2c")
         .on_scroll_wheel((e, cx) => {
-          if (imm) { this.camX = this.cam(vw) - e.delta.x; this.camY = this.camV() - e.delta.y; }
-          else this.camX = this.cam(vw) - (Math.abs(e.delta.x) > Math.abs(e.delta.y) ? e.delta.x : e.delta.y);
+          if (imm) { this.camX = this.cam(vw) - e.delta.x / zoom(); this.camY = this.camV() - e.delta.y / zoom(); }
+          else this.camX = this.cam(vw) - (Math.abs(e.delta.x) > Math.abs(e.delta.y) ? e.delta.x : e.delta.y) / zoom();
           this.manual = true;
           cx.notify();
         })
@@ -549,8 +550,8 @@ export default class Place {
         .on_mouse_down("left", (e, cx) => { this.drag = { x0: e.position.x, y0: e.position.y, cam0: this.cam(vw), camY0: this.camV() }; cx.notify(); })
         .on_mouse_move((e, cx) => {
           if (!this.drag) return;
-          const x = Math.max(0, Math.min(Math.max(0, WORLD.w - vw), this.drag.cam0 - (e.position.x - this.drag.x0)));
-          const y = imm ? this.drag.camY0 - (e.position.y - this.drag.y0) : 0;
+          const x = Math.max(0, Math.min(Math.max(0, WORLD.w - vw), this.drag.cam0 - (e.position.x - this.drag.x0) / zoom()));
+          const y = imm ? this.drag.camY0 - (e.position.y - this.drag.y0) / zoom() : 0;
           if (Math.abs(x - this.cam(vw)) < 1 && (!imm || Math.abs(y - this.camV()) < 1)) return;
           this.camX = x;
           if (imm) this.camY = y;

@@ -4,8 +4,11 @@
 
 import { div, image, svg, PathBuilder, Background } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { home, readTextFile, panes } from "herdr";
+import { home, readTextFile, panes, settings } from "herdr";
 import { t, tbl } from "./i18n.js";
+
+/** Event positions and sizes are window px; divide by this to get the px we draw in. */
+export const zoom = () => settings()?.zoom || 1;
 
 export const ART = "mods/world-of-codecraft/art";
 export const TITLE = "Cinzel"; // Roman capitals, headings only (fonts/, OFL)

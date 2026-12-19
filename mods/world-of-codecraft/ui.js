@@ -35,7 +35,9 @@ export const art = (name) => `${UIA}/${name}.png`;
 /** A pixel-art image at its logical size. */
 export const pic = (name, w, h) => image(art(name)).w(w).h(h).flex_none();
 
-const crop = (name, w, h) => image(art(name)).absolute().left(0).top(0).w(w).h(h);
+// At fractional zoom the strip's thin side is rounded, so the image shrinks and is
+// centred, leaving a gap at its start. The strips are uniform, so start them 60 px early.
+const crop = (name, w, h) => image(art(name)).absolute().left(w > h ? -60 : 0).top(h > w ? -60 : 0).w(w).h(h);
 
 /** The pieces of a frame, as absolute layers for a `.relative()` box. */
 export function frame(kind) {
